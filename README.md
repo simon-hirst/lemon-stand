@@ -97,3 +97,6 @@ curl http://localhost:3000/api/v1/products/products
 ### Health checks and metrics
 
 Each service exposes a `/health` endpoint that returns a simple JSON payload indicating that the service is running. Prometheus‑formatted metrics are available on `/metrics` and can be scraped by a Prometheus server. The service registry polls each service’s health endpoint every 30 seconds and stores the results; the API gateway queries the registry to discover the location and health of services at runtime.
+
+## License
+MIT — see [LICENSE](./LICENSE).
