@@ -1,102 +1,163 @@
-# LemonStand – B2B e‑commerce microservices platform
+# LemonStand
 
-LemonStand is a high‑performance, scalable B2B e‑commerce platform built on a modern microservices architecture. It separates core business concerns into individual services, such as authentication, product catalog, order processing, payments and email notifications. Each service is independently deployable, communicates over HTTP and AMQP, and is instrumented for observability.
+[![Download Source](https://img.shields.io/badge/Download_Source-0078D4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/simon-hirst/lemon-stand/archive/refs/heads/master.zip)
 
-## Architecture overview
+[![License](https://img.shields.io/github/license/simon-hirst/lemon-stand)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/simon-hirst/lemon-stand)](https://github.com/simon-hirst/lemon-stand/stargazers)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Status](https://img.shields.io/badge/Status-Proof_of_concept-lightgrey)](https://github.com/simon-hirst/lemon-stand)
 
-The platform is composed of the following core services:
+**A proof-of-concept B2B e-commerce backend built around microservices.**
 
-| Service          | Port | Responsibility                                                             |
-|------------------|------|----------------------------------------------------------------------------|
-| **API Gateway**   | 3000 | Routes external API requests to the appropriate backend service via HTTP proxy, provides rate limiting and exposes a unified API surface. |
-| **Auth Service**  | 3001 | Handles user registration, login and JWT‑based authentication/authorization. |
-| **Products Service** | 3002 | Manages the product catalogue, categories and inventory, with Redis caching for performance. |
-| **Orders Service** | 3003 | Processes orders, calculates totals and taxes, emits events to a message broker. |
-| **Payments Service** | 3004 | Integrates with Stripe to create payment intents, handle webhooks and perform post‑payment actions. |
-| **Email Service**   | 3005 | Listens to RabbitMQ events and sends transactional emails using Nodemailer. |
-| **Service Registry** | 3006 | Performs health checks on services and provides simple service discovery for the API gateway. |
+LemonStand separates authentication, products, orders, payments and email into independently structured Node.js services. It demonstrates HTTP and AMQP communication, database persistence, caching, event-driven processing and infrastructure configuration.
 
-These services are containerized with Docker and orchestrated via Docker Compose or Kubernetes (see the `k8s` folder for example manifests). MongoDB, Redis and RabbitMQ provide persistence, caching and message queueing respectively.
+This is a development and architecture demonstration, not an audited production store. No hosted service or packaged application release is provided.
+
+## Features
+
+- Express-based API gateway and service routing.
+- JWT authentication and user management.
+- Product catalogue, categories and inventory with Redis caching.
+- Order processing and RabbitMQ events.
+- Stripe payment integration and webhook handling.
+- Transactional email worker using Nodemailer.
+- Service discovery and health checks through a separate registry component.
+- Prometheus-style metrics and service tests.
+- Docker Compose and example Kubernetes manifests.
+
+## Architecture
+
+| Service | Intended port | Responsibility |
+| --- | ---: | --- |
+| API gateway | 3000 | HTTP routing and public API surface |
+| Authentication | 3001 | Registration, login and user management |
+| Products | 3002 | Catalogue, inventory and categories |
+| Orders | 3003 | Order processing and events |
+| Payments | 3004 | Payment intents and webhook processing |
+| Email | 3005 | Transactional email worker |
+| Service registry | 3006 | Health checks and service discovery |
+
+MongoDB provides persistence, Redis provides caching, and RabbitMQ carries asynchronous messages. The repository also contains a monolith example under `packages/monolith/`.
+
+The current Compose file includes the gateway, five business services and supporting infrastructure; the standalone registry exists in source but is not a service in that Compose file. The architecture table describes the intended service layout, not a promise that all ports are published by Compose.
 
 ## Technology stack
 
-* **Backend:** Node.js 20, Express.js, MongoDB (Mongoose)
-* **Authentication:** JWT, bcrypt
-* **Payments:** Stripe API
-* **Caching:** Redis
-* **Message queue:** RabbitMQ
-* **Containerization:** Docker, Docker Compose
-* **Orchestration:** Kubernetes (optional)
-* **Monitoring:** Prometheus metrics exposed via `/metrics` endpoints on each service
-* **Testing:** Jest, Supertest
+| Area | Technologies |
+| --- | --- |
+| Backend | Node.js 20, Express, npm workspaces |
+| Data | MongoDB, Mongoose, Redis |
+| Messaging | RabbitMQ / AMQP |
+| Authentication | JWT, bcrypt |
+| Payments | Stripe |
+| Email | Nodemailer |
+| Infrastructure | Docker, Docker Compose, Kubernetes examples |
+| Tests | Jest, Supertest |
 
 ## Getting started
 
-### Prerequisites
+### Requirements
 
-* Node.js 20+
-* npm 8+ with [Workspaces](https://docs.npmjs.com/cli/v9/using-npm/workspaces)
-* Docker and Docker Compose (for running services locally in containers)
-* MongoDB, Redis and RabbitMQ installed locally if you don’t use Docker
+- Node.js 20 or later and npm with workspace support.
+- Docker and Docker Compose, or local MongoDB, Redis and RabbitMQ services.
+- Development-only credentials for external integrations when needed.
 
-### Development setup
+```bash
+git clone https://github.com/simon-hirst/lemon-stand.git
+cd lemon-stand
+npm ci
+```
 
-1. **Clone the repository and install dependencies.**
+Review `docker-compose.yml`, `.env.docker` and the individual service READMEs and configuration before starting. Use your own local values, never production credentials; treat checked-in configuration and Kubernetes secret examples as untrusted placeholders until reviewed.
 
-   ```bash
-   git clone https://github.com/simon-hirst/lemonstand.git
-   cd lemonstand-platform
-   npm install
-   ```
+### Run infrastructure locally
 
-   This installs all dependencies across the workspace. The project no longer uses Lerna – workspaces are managed via npm.
+```bash
+docker compose up -d mongo redis rabbitmq
+```
 
-2. **Configure environment variables.** Each service expects a `.env` file in its root. Edit them as required:
+To develop an individual service:
 
-   ```bash
-   nano packages/auth-service/.env
-   # repeat for products-service, orders-service, payments-service, email-service
-   ```
+```bash
+cd packages/auth-service
+npm run dev
+```
 
-3. **Start supporting infrastructure.** If you have MongoDB, Redis and RabbitMQ installed locally, ensure they are running. Alternatively you can use Docker Compose:
+### Run the Compose stack
 
-   ```bash
-   # start only the infrastructure containers
-   docker compose up -d mongo redis rabbitmq
-   ```
-
-4. **Run a service.** To run the authentication service for development, execute:
-
-   ```bash
-   cd packages/auth-service
-   npm run dev
-   ```
-
-   Each service has `start` and `dev` scripts defined in its `package.json`. The dev script uses Nodemon for autoreload.
-
-5. **Run tests.** Execute all tests across the workspace:
-
-   ```bash
-   npm test
-   ```
-
-### Running with Docker Compose
-
-The included `docker-compose.yml` file defines the full stack, including MongoDB, Redis, RabbitMQ, the service registry, API gateway and all backend services. To build and start everything:
+From the repository root:
 
 ```bash
 docker compose up --build
 ```
 
-The services will be available on the ports described above. The API gateway will proxy requests to `/api/v1/{service}/...` to the underlying services. For example:
+The gateway is configured on port 3000. Example request (after the relevant services are healthy):
 
 ```bash
 curl http://localhost:3000/api/v1/products/products
 ```
 
-### Health checks and metrics
+Inspect logs with `docker compose logs` and shut down with `docker compose down`. Do not expose this development stack to the public internet without reviewing authentication, secrets, networking, TLS and payment/webhook handling.
 
-Each service exposes a `/health` endpoint that returns a simple JSON payload indicating that the service is running. Prometheus‑formatted metrics are available on `/metrics` and can be scraped by a Prometheus server. The service registry polls each service’s health endpoint every 30 seconds and stores the results; the API gateway queries the registry to discover the location and health of services at runtime.
+### Testing
 
-## License
-MIT — see [LICENSE](./LICENSE).
+```bash
+npm test
+```
+
+Tests may need local infrastructure and service-specific configuration. Check the service-level README and test fixtures if a suite fails.
+
+## Deployment and observability
+
+The `k8s/` directory contains example deployment manifests, configurations and a deployment script. They are a starting point, not a hardened production setup. Review image references, secrets, permissions, networking, persistence and resource limits before using them.
+
+Service health and metrics endpoints are implemented in the service code; exact availability depends on the service and configuration.
+
+## Project structure
+
+```text
+lemon-stand/
+├── packages/
+│   ├── api-gateway/
+│   ├── auth-service/
+│   ├── products-service/
+│   ├── orders-service/
+│   ├── payments-service/
+│   ├── email-service/
+│   ├── service-registry/
+│   └── monolith/
+├── k8s/
+├── docker-compose.yml
+├── package.json
+├── package-lock.json
+└── README.md
+```
+
+## Project status
+
+Proof of concept. No production readiness, successful deployment or current test pass is asserted by this documentation. There are no published GitHub Releases; use the source download or clone the repository.
+
+## Acknowledgements
+
+Built using Node.js, Express, MongoDB, Redis, RabbitMQ, Stripe, Docker and the open-source Node.js ecosystem.
+
+## Contributing
+
+Contributions, bug reports and feature suggestions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [SECURITY.md](SECURITY.md) for private security reporting.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for recorded changes.
+
+## Licence
+
+LemonStand is distributed under the [MIT Licence](LICENSE). Third-party dependencies remain subject to their own licences.
+
+---
+
+**If you find LemonStand useful, consider giving the repository a star!**
+
+[![Star on GitHub](https://img.shields.io/badge/Star_on_GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/simon-hirst/lemon-stand)
+[![Report a Bug](https://img.shields.io/badge/Report_a_Bug-red?style=for-the-badge&logo=github&logoColor=white)](https://github.com/simon-hirst/lemon-stand/issues/new)
+[![Download](https://img.shields.io/badge/Download-0078D4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/simon-hirst/lemon-stand/archive/refs/heads/master.zip)
